@@ -1,5 +1,8 @@
-node_modules/
-.env
-*.log
-npm-debug.log*
-.DS_Store
+# Godot
+.godot/
+.import/
+*.tmp
+export_credentials.cfg
+
+# Build output (tools/build_web.sh)
+build/
