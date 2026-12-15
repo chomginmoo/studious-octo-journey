@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>블록 전선</title>
+<meta name="claude:search" content="블록 전선은 브라우저에서 하는 1인칭 슈팅 게임입니다. 친구와 방 코드로 모여 개인전이나 팀전을 하고, 돌격소총·기관단총·산탄총·저격총·경기관총·권총·칼 중에서 골라 싸웁니다. 상자로 만든 캐릭터와 항만 창고 경기장이 나오며, 혼자서는 봇과 연습할 수 있습니다. 멀티플레이 FPS, 블록 슈터와 비슷한 장르입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161a;--panel:rgba(20,22,26,.92);--ink:#f2efe8;--dim:#a7a39a;--acc:#ff6a1f;--red:#e8483a;--blue:#3a86e8;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,input,select{font:inherit;color:inherit}
+button{background:#2a2d33;border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{background:#353941}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#1a1209;font-weight:700}
+button.main:hover{background:#ff8144}
+input,select{background:#0f1013;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;font-size:16px}
+.hide{display:none!important}
+.layer{position:fixed;inset:0;pointer-events:none}
+
+/* 첫 화면 */
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:24px;padding:24px clamp(16px,5vw,64px);pointer-events:auto;background:linear-gradient(90deg,rgba(14,15,18,.2),rgba(14,15,18,.85) 60%)}
+#menu .title h1{font:400 clamp(56px,9vw,112px)/0.95 "Black Han Sans",sans-serif;margin:0;color:#fff;text-shadow:0 4px 0 #a33c0c,0 10px 30px rgba(0,0,0,.5)}
+#menu .title p{font-size:18px;margin:14px 0 0;color:#f6e9dc;max-width:28em;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#menu .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px;max-width:460px;width:100%;justify-self:end}
+#menu label{font-size:13px;color:var(--dim);display:grid;gap:6px}
+#menu .row{display:flex;gap:10px;flex-wrap:wrap}
+#menu .row>*{flex:1 1 140px}
+#menu h2{font-size:15px;margin:4px 0 0;color:var(--dim);font-weight:400}
+#rooms{display:grid;gap:6px;max-height:160px;overflow:auto}
+#rooms button{display:flex;justify-content:space-between;text-align:left}
+#netStatus{font-size:13px;color:var(--dim);margin:0}
+#netStatus.bad{color:#ffb39a}
+.keys{font-size:13px;color:var(--dim);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
+.keys b{color:var(--ink);font-weight:700}
+.share{display:flex;gap:8px;align-items:center;justify-content:flex-end;min-height:0}
+@media(max-width:760px){#menu{grid-template-columns:1fr;align-content:start;overflow:auto}#menu .card{justify-self:stretch;max-width:none}}
+
+/* 전투 화면 */
+#hud .cross{position:absolute;left:50%;top:50%}
+#hud .cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#hud .cross .h{width:9px;height:2px;top:-1px}
+#hud .cross .v{width:2px;height:9px;left:-1px}
+#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#ff3b2a;box-shadow:0 0 4px #ff3b2a}
+#hit{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0}
+#hit i{position:absolute;width:10px;height:2px;background:#fff;left:8px;top:12px}
+#hit.k i{background:var(--red)}
+#hit.h i{background:#ffd23a}
+#hurt{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(200,20,10,.55));opacity:0}
+#dirs{position:absolute;left:50%;top:50%}
+#dirs i{position:absolute;width:70px;height:18px;margin:-150px 0 0 -35px;border-radius:50% 50% 0 0/100% 100% 0 0;border-top:5px solid rgba(255,60,40,.9);transform-origin:35px 150px}
+#bottom{position:absolute;left:24px;right:24px;bottom:20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+#hpbox{width:min(300px,40vw)}
+#hpnum{font:400 40px/1 "Black Han Sans",sans-serif}
+#hpbar{height:10px;background:rgba(0,0,0,.5);border-radius:5px;overflow:hidden;margin-top:6px}
+#hpbar i{display:block;height:100%;width:100%;background:#f2efe8;transition:width .1s}
+#ammobox{text-align:right}
+#ammo{font:400 44px/1 "Black Han Sans",sans-serif}
+#ammo small{font-size:22px;color:var(--dim)}
+#wname{font-size:14px;color:var(--dim)}
+#slots{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;font-size:12px}
+#slots span{padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.45);color:var(--dim)}
+#slots span.on{background:var(--acc);color:#1a1209;font-weight:700}
+#reload{position:absolute;left:50%;top:calc(50% + 40px);transform:translateX(-50%);width:120px;height:4px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden}
+#reload i{display:block;height:100%;background:#fff}
+#top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;text-shadow:0 1px 4px #000}
+#top .t{font:400 28px/1 "Black Han Sans",sans-serif;background:rgba(0,0,0,.45);padding:6px 14px;border-radius:8px}
+#top .s{font-size:14px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;white-space:nowrap}
+#top .s b.r{color:#ff8a7a}#top .s b.b{color:#7fbaff}
+#info{position:absolute;top:14px;left:16px;font-size:13px;color:#e8e4dc;background:rgba(0,0,0,.4);padding:6px 10px;border-radius:8px}
+#feed{position:absolute;top:14px;right:16px;display:grid;gap:4px;justify-items:end;font-size:14px}
+#feed div{background:rgba(0,0,0,.5);padding:4px 10px;border-radius:6px;transition:opacity .5s}
+#feed .me{background:rgba(255,106,31,.35)}
+#feed em{font-style:normal;color:var(--dim);margin:0 6px}
+#msg{position:absolute;left:50%;top:62%;transform:translateX(-50%);text-align:center;font:400 26px/1.2 "Black Han Sans",sans-serif;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s}
+#msg small{display:block;font:700 14px "Noto Sans KR",sans-serif;color:#ffd23a}
+#scope{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 0,transparent 33vmin,#000 33.3vmin)}
+#scope:before,#scope:after{content:"";position:absolute;background:#000;left:50%;top:50%}
+#scope:before{width:66vmin;height:2px;margin:-1px 0 0 -33vmin}
+#scope:after{width:2px;height:66vmin;margin:-33vmin 0 0 -1px}
+#prot{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-size:14px;color:#bfe7ff;text-shadow:0 1px 4px #000}
+
+/* 겹창 */
+.over{position:fixed;inset:0;display:grid;place-items:center;pointer-events:auto;background:rgba(10,11,13,.55);padding:16px;overflow:auto}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(760px,100%);display:grid;gap:14px}
+.box h2{margin:0;font:400 32px/1.1 "Black Han Sans",sans-serif}
+.box h3{margin:6px 0 0;font-size:15px;color:var(--dim);font-weight:400}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cards button{display:grid;gap:6px;text-align:left;align-content:start;padding:12px}
+.cards button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.cards .n{font-weight:700;font-size:15px}
+.cards .d{font-size:12px;color:var(--dim);line-height:1.4}
+.bar{display:grid;grid-template-columns:3.2em 1fr;gap:6px;align-items:center;font-size:11px;color:var(--dim)}
+.bar i{height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--acc)}
+#death .who{font-size:18px}
+#death .who b{color:#ff8a7a}
+#death .cd{font:400 22px "Black Han Sans",sans-serif;color:var(--dim)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.grid2 label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+input[type=range]{padding:0;min-height:32px;accent-color:var(--acc)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--dim);font-weight:400}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{color:var(--acc);font-weight:700}
+.tm0{color:#ff8a7a}.tm1{color:#7fbaff}
+#board{pointer-events:none;background:transparent}
+#lock{cursor:pointer}
+#lock .box{text-align:center;width:auto}
+.code{font:400 30px "Black Han Sans",sans-serif;letter-spacing:.12em;color:var(--acc)}
+.note{font-size:13px;color:var(--dim);margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="menu">
+  <div class="title">
+    <h1>블록<br>전선</h1>
+    <p>항만 창고에서 벌이는 블록 슈팅전. 친구와 방 코드로 모이거나, 혼자 봇과 연습하세요.</p>
+  </div>
+  <div class="card">
+    <div class="share"><claude-people></claude-people><claude-share></claude-share></div>
+    <label>닉네임<input id="nick" maxlength="12" autocomplete="off" placeholder="이름을 적어 주세요"></label>
+    <div class="row">
+      <button id="solo">혼자 연습 (봇)</button>
+      <button id="create" class="main">방 만들기</button>
+    </div>
+    <div class="row">
+      <input id="codeIn" maxlength="4" placeholder="방 코드 4자리" autocomplete="off" aria-label="방 코드">
+      <button id="joinBtn">코드로 참가</button>
+    </div>
+    <h2>열려 있는 방</h2>
+    <div id="rooms"><p class="note">아직 없습니다.</p></div>
+    <p id="netStatus">온라인 연결을 확인하는 중…</p>
+    <dl class="keys">
+      <b>WASD</b><span>이동 · Shift 달리기 · Space 점프 · C 앉기</span>
+      <b>마우스</b><span>왼쪽 사격 · 오른쪽 정조준</span>
+      <b>1 2 3</b><span>주무기 · 권총 · 칼 (Q 이전 무기, R 장전)</span>
+      <b>Tab · Esc</b><span>점수판 · 메뉴와 설정</span>
+    </dl>
+  </div>
+</div>
+
+<div id="hud" class="layer hide">
+  <div class="cross" id="cross"><i class="h" id="ch1"></i><i class="h" id="ch2"></i><i class="v" id="cv1"></i><i class="v" id="cv2"></i></div>
+  <div id="dot" class="hide"></div>
+  <div id="hit"><i style="transform:rotate(45deg) translateX(8px)"></i><i style="transform:rotate(135deg) translateX(8px)"></i><i style="transform:rotate(225deg) translateX(8px)"></i><i style="transform:rotate(315deg) translateX(8px)"></i></div>
+  <div id="scope" class="hide"></div>
+  <div id="hurt"></div>
+  <div id="dirs"></div>
+  <div id="reload" class="hide"><i></i></div>
+  <div id="prot" class="hide">부활 보호 중</div>
+  <div id="top"><span class="t" id="clock">8:00</span><span class="s" id="score"></span></div>
+  <div id="info"></div>
+  <div id="feed"></div>
+  <div id="msg"></div>
+  <div id="bottom">
+    <div id="hpbox"><div id="hpnum">100</div><div id="hpbar"><i></i></div></div>
+    <div id="ammobox"><div id="ammo">30 <small>/ 120</small></div><div id="wname"></div><div id="slots"></div></div>
+  </div>
+</div>
+
+<div id="death" class="over hide">
+  <div class="box">
+    <h2>쓰러졌습니다</h2>
+    <div class="who" id="killedBy"></div>
+    <h3>다음에 들고 나갈 주무기 (숫자 키 1~5)</h3>
+    <div class="cards" id="deathCards"></div>
+    <div class="cd" id="respawnCd"></div>
+  </div>
+</div>
+
+<div id="board" class="over hide"><div class="box" id="boardBox"></div></div>
+
+<div id="end" class="over hide"><div class="box" id="endBox"></div></div>
+
+<div id="lock" class="over hide"><div class="box"><h2>클릭해서 시작</h2><p class="note">마우스가 화면에 고정됩니다. Esc를 누르면 메뉴가 열립니다.</p></div></div>
+
+<div id="pause" class="over hide">
+  <div class="box">
+    <h2>메뉴</h2>
+    <div id="roomInfo"></div>
+    <h3>다음 부활 때 주무기</h3>
+    <div class="cards" id="pauseCards"></div>
+    <h3>설정</h3>
+    <div class="grid2">
+      <label>마우스 감도 <span id="sensV"></span><input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
+      <label>시야각 <span id="fovV"></span><input type="range" id="fov" min="65" max="105" step="1"></label>
+      <label>소리 크기 <span id="volV"></span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
+      <label>그래픽<select id="gfx"><option value="low">낮음 (빠름)</option><option value="mid">보통</option><option value="high">높음</option></select></label>
+    </div>
+    <h3>경기 규칙</h3>
+    <div class="grid2" id="hostSet">
+      <label>모드<select id="mode"><option value="ffa">개인전</option><option value="tdm">팀전 (빨강 대 파랑)</option></select></label>
+      <label>목표 처치 수<select id="lim"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
+      <label>봇 수<select id="botsN"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
+      <label>봇 실력<select id="diff"><option value="0">쉬움</option><option value="1">보통</option><option value="2">어려움</option></select></label>
+    </div>
+    <p class="note" id="hostNote"></p>
+    <div class="btns">
+      <button class="main" id="resume">계속하기</button>
+      <button id="apply">규칙 적용하고 새 판</button>
+      <button id="quit">나가기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

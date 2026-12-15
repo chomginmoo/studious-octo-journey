@@ -1,8 +1,1 @@
-# Godot
-.godot/
-.import/
-*.tmp
-export_credentials.cfg
-
-# Build output (tools/build_web.sh)
-build/
+node_modules/
